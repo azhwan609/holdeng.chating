@@ -1,0 +1,1737 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Telegram Chat</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+
+<style>
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0
+}
+
+html,
+body{
+  height:100%;
+  overflow:hidden;
+  background:#141413;
+  font-family:Arial,sans-serif
+}
+
+button,
+textarea{
+  font:inherit;
+  border:0;
+  outline:0
+}
+
+button{
+  cursor:pointer
+}
+
+.app{
+  direction:ltr;
+  position:fixed;
+  inset:0;
+  display:flex;
+  background:#141413
+}
+
+.sidebar{
+  width:64px;
+  min-width:64px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  background:#141413;
+  border-right:1px solid #2a2a28;
+  transition:.25s
+}
+
+.sidebar.closed{
+  width:0;
+  min-width:0;
+  overflow:hidden;
+  border:0
+}
+
+.profile{
+  width:64px;
+  height:80px;
+  padding:14px 6px;
+  background:transparent
+}
+
+.profile img{
+  width:52px;
+  height:52px;
+  border-radius:50%;
+  object-fit:cover
+}
+
+.dock{
+  width:100%;
+  margin-top:auto;
+  padding:10px 0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  border-top:1px solid #2a2a28
+}
+
+.sep{
+  width:28px;
+  height:1px;
+  background:#ffffff40;
+  margin:2px 0
+}
+
+/* ===== دکمه های منوی کناری (Uiverse - Z4drus) ===== */
+.dock .z4-button-container{
+  direction:ltr;
+  display:flex;
+  flex-direction:column;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin:0
+}
+
+.z4-button-3d{
+  -webkit-appearance:none;
+  appearance:none;
+  position:relative;
+  display:block;
+  border-width:0;
+  padding:0;
+  width:44px;
+  height:44px;
+  box-sizing:border-box;
+  background:transparent;
+  font:inherit;
+  cursor:pointer;
+  margin:0;
+  border-radius:12px;
+  text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+  outline:none;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));
+  transition:filter .3s ease
+}
+
+.z4-button-3d:hover{
+  filter:drop-shadow(0 8px 14px rgba(65,159,217,.45)) drop-shadow(0 6px 10px rgba(0,0,0,.45))
+}
+
+/* لایه ی اصلی: گرادیان براق آبی با برق بالایی */
+.z4-button-top{
+  display:grid;
+  place-items:center;
+  position:relative;
+  z-index:2;
+  width:100%;
+  height:100%;
+  padding:0;
+  overflow:hidden;
+  transform:translateY(0);
+  border-radius:12px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.08) 42%,rgba(255,255,255,0) 50%),
+    radial-gradient(120% 90% at 30% 20%,#9fd9f7 0%,#55ADE0 45%,#2f86bd 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.85),
+    inset 0 -2px 3px rgba(0,40,70,.35),
+    inset 0 0 0 1px rgba(255,255,255,.25);
+  transition:transform .25s ease,box-shadow .3s ease,border-radius .3s ease
+}
+
+/* نوار برق لوکس که روی دکمه حرکت می کند */
+.z4-button-top::before{
+  content:"";
+  position:absolute;
+  top:-40%;
+  left:-60%;
+  width:45%;
+  height:180%;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.65) 50%,rgba(255,255,255,0) 100%);
+  transform:rotate(18deg);
+  opacity:0;
+  pointer-events:none
+}
+
+.z4-button-3d:hover .z4-button-top::before{
+  animation:z4Shine 1.2s ease forwards
+}
+
+@keyframes z4Shine{
+  0%{left:-60%;opacity:0}
+  20%{opacity:1}
+  100%{left:130%;opacity:0}
+}
+
+/* لبه ی زیرین: تیره تر برای حس عمق */
+.z4-button-bottom{
+  position:absolute;
+  z-index:1;
+  bottom:3px;
+  left:3px;
+  border-radius:12px;
+  width:calc(100% - 6px);
+  height:calc(100% - 8px);
+  background:linear-gradient(180deg,#2f86bd 0%,#1d5f8a 100%);
+  box-shadow:0 2px 4px rgba(0,0,0,.55);
+  transition:border-radius .2s ease,padding-top .2s ease
+}
+
+/* سایه ی پایه ی دکمه */
+.z4-button-base{
+  position:absolute;
+  z-index:0;
+  top:3px;
+  left:0;
+  border-radius:12px;
+  width:100%;
+  height:calc(100% - 3px);
+  background:linear-gradient(180deg,#1b4f73 0%,#0f3449 100%);
+  box-shadow:0 1px 1px 0 rgba(255,255,255,.35);
+  transition:border-radius .2s ease
+}
+
+/* حالت فشرده: دکمه کمی فرو می رود و برق بیشتری می گیرد */
+.z4-button-3d:active .z4-button-top{
+  border-radius:8px 8px 6px 6px / 6px;
+  transform:translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgba(0,40,70,.45),
+    inset 0 0 0 1px rgba(255,255,255,.2)
+}
+
+.z4-button-3d:active .z4-button-bottom{
+  border-radius:8px 8px 6px 6px / 6px;
+  padding-top:0
+}
+
+.z4-button-3d:active .z4-button-base{
+  border-radius:8px 8px 6px 6px / 6px
+}
+
+.z4-icon{
+  width:24px;
+  height:24px;
+  display:block;
+  overflow:visible
+}
+
+/* ===== ربات ایجنت: بدنه ی سفید با حاشیه ی باریک خاکستری ===== */
+.z4-agent-svg{
+  width:32px;
+  height:32px;
+  overflow:visible
+}
+
+.z4-bot,
+.z4-head,
+.z4-arm-l,
+.z4-arm-r,
+.z4-mouth,
+.z4-eye,
+.z4-ball,
+.z4-dot,
+.z4-ring{
+  transform-box:fill-box;
+  transform-origin:center
+}
+
+.z4-arm-l,
+.z4-arm-r{
+  transform-origin:top center
+}
+
+.z4-ring{
+  opacity:0;
+  fill:none;
+  stroke:#d1d5db;
+  stroke-width:1.2
+}
+
+.z4-agent-btn.talking .z4-bot{
+  animation:z4Float 2.6s ease-in-out infinite
+}
+
+.z4-agent-btn.talking .z4-head{
+  animation:z4Tilt 3.6s ease-in-out infinite
+}
+
+.z4-agent-btn.talking .z4-ring{
+  animation:z4Ring 2.4s ease-out infinite
+}
+
+.z4-agent-btn.talking .z4-ring.r2{
+  animation-delay:.8s
+}
+
+.z4-agent-btn.talking .z4-mouth{
+  animation:z4Talk .42s ease-in-out infinite alternate
+}
+
+.z4-agent-btn.talking .z4-eye{
+  animation:z4Blink 4.2s ease-in-out infinite
+}
+
+.z4-agent-btn.talking .z4-ball{
+  animation:z4Glow 1.6s ease-in-out infinite
+}
+
+.z4-agent-btn.talking .z4-dot{
+  animation:z4Dot 1.2s ease-in-out infinite
+}
+
+.z4-agent-btn.talking .z4-arm-l{
+  animation:z4ArmL 2.6s ease-in-out infinite
+}
+
+.z4-agent-btn.talking .z4-arm-r{
+  animation:z4ArmR 2.6s ease-in-out infinite
+}
+
+@keyframes z4Float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-2.5px)}
+}
+
+@keyframes z4Tilt{
+  0%,100%{transform:rotate(-2deg)}
+  50%{transform:rotate(2deg)}
+}
+
+@keyframes z4Ring{
+  0%{opacity:.6;transform:scale(.8)}
+  100%{opacity:0;transform:scale(1.25)}
+}
+
+@keyframes z4Talk{
+  from{transform:scaleY(.35)}
+  to{transform:scaleY(1.9)}
+}
+
+@keyframes z4Blink{
+  0%,90%,100%{transform:scaleY(1)}
+  93%{transform:scaleY(.1)}
+  96%{transform:scaleY(1)}
+}
+
+@keyframes z4Glow{
+  0%,100%{opacity:.5}
+  50%{opacity:1}
+}
+
+@keyframes z4Dot{
+  0%,100%{transform:scale(.85)}
+  50%{transform:scale(1.2)}
+}
+
+@keyframes z4ArmL{
+  0%,100%{transform:rotate(0deg)}
+  50%{transform:rotate(-5deg)}
+}
+
+@keyframes z4ArmR{
+  0%,100%{transform:rotate(0deg)}
+  50%{transform:rotate(5deg)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .z4-agent-btn.talking .z4-bot,
+  .z4-agent-btn.talking .z4-head,
+  .z4-agent-btn.talking .z4-ring,
+  .z4-agent-btn.talking .z4-mouth,
+  .z4-agent-btn.talking .z4-eye,
+  .z4-agent-btn.talking .z4-ball,
+  .z4-agent-btn.talking .z4-dot,
+  .z4-agent-btn.talking .z4-arm-l,
+  .z4-agent-btn.talking .z4-arm-r{
+    animation:none
+  }
+}
+
+.main{
+  min-width:0;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  background:#141413
+}
+
+.top{
+  height:56px;
+  min-height:56px;
+  display:flex;
+  align-items:center;
+  direction:ltr;
+  border-bottom:1px solid #2a2a28
+}
+
+.top button{
+  width:40px;
+  height:40px;
+  margin-left:8px;
+  display:grid;
+  place-items:center;
+  color:#fff;
+  background:transparent;
+  border-radius:50%
+}
+
+.top button:hover{
+  background:#2a2a28
+}
+
+.title{
+  flex:1;
+  margin-left:10px;
+  color:#fff;
+  font-size:19px
+}
+
+.status{
+  display:block;
+  margin-top:2px;
+  color:#419fd9;
+  font-size:13px
+}
+
+.messages{
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  padding:12px 15px 22px;
+  direction:ltr;
+  background:#1d2733
+}
+
+.message{
+  position:relative;
+  display:flex;
+  width:100%;
+  margin:12px 0 24px;
+  animation:messageIn .35s ease both
+}
+
+.incoming{
+  justify-content:flex-start;
+  padding-left:52px
+}
+
+.outgoing{
+  justify-content:flex-end
+}
+
+.avatar{
+  position:absolute;
+  left:3px;
+  bottom:0;
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  object-fit:cover
+}
+
+.bubble{
+  position:relative;
+  max-width:82%;
+  padding:13px 17px 9px;
+  color:#eee;
+  font-size:16px;
+  line-height:1.55;
+  white-space:pre-wrap;
+  word-break:break-word;
+  border-radius:15px 15px 15px 0;
+  background:#0000006b;
+  border:1px solid #ffffff14
+}
+
+.incoming .bubble:after{
+  content:"";
+  position:absolute;
+  left:0;
+  bottom:-8px;
+  border-top:8px solid #0000006b;
+  border-right:10px solid transparent
+}
+
+.outgoing .bubble{
+  border-radius:15px 15px 0 15px;
+  background:linear-gradient(120deg,#248a52,#257287)
+}
+
+.outgoing .bubble:after{
+  content:"";
+  position:absolute;
+  right:0;
+  bottom:-8px;
+  border-top:8px solid #257287;
+  border-left:10px solid transparent
+}
+
+.bubble.sticker{
+  padding:4px 8px 2px;
+  background:none;
+  border:0;
+  font-size:64px;
+  line-height:1.1
+}
+
+.bubble.sticker:after{
+  display:none
+}
+
+.bubble.sticker .meta{
+  font-size:11px
+}
+
+.meta{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:4px;
+  margin-top:5px;
+  color:#ffffff8c;
+  font-size:12px
+}
+
+.read{
+  color:#caffdd;
+  font-size:15px
+}
+
+@keyframes messageIn{
+  from{
+    opacity:0;
+    transform:translateY(8px) scale(.94)
+  }
+
+  to{
+    opacity:1;
+    transform:none
+  }
+}
+
+.composer{
+  position:relative;
+  display:flex;
+  align-items:flex-end;
+  min-height:60px;
+  padding:7px;
+  direction:ltr;
+  background:#141413;
+  border-top:1px solid #2a2a28
+}
+
+.attach,
+.emoji,
+.send,
+.mic{
+  width:38px;
+  height:42px;
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  color:#888;
+  background:transparent;
+  border-radius:50%;
+  transition:.2s
+}
+
+.attach:hover,
+.emoji:hover,
+.send:hover,
+.mic:hover{
+  color:#fff;
+  background:#2a2a28
+}
+
+.emoji.active{
+  color:#fff;
+  background:#2a2a28
+}
+
+.input{
+  flex:1;
+  min-width:0;
+  max-height:150px;
+  margin:0 7px;
+  padding:12px 7px;
+  resize:none;
+  color:#eee;
+  background:transparent;
+  font-size:16px;
+  line-height:20px
+}
+
+.input::placeholder{
+  color:#888
+}
+
+.mic{
+  width:44px;
+  height:44px;
+  color:#7cc9ef;
+  box-shadow:
+    0 0 0 1px #7cc9ef38,
+    0 0 12px #7cc9ef1f
+}
+
+.mic.active{
+  box-shadow:
+    0 0 0 1px #7cc9ef99,
+    0 0 18px #7cc9ef59
+}
+
+.send{
+  margin-left:0;
+  color:#888;
+  background:transparent;
+  opacity:1
+}
+
+.send:disabled{
+  color:#888;
+  background:transparent;
+  opacity:1;
+  cursor:default
+}
+
+.send .material-icons,
+.emoji .material-icons{
+  font-size:22px;
+  color:#888
+}
+
+.send:hover .material-icons,
+.emoji:hover .material-icons{
+  color:#fff
+}
+
+/* ===== پنل استیکر ===== */
+.picker{
+  position:absolute;
+  right:0;
+  bottom:100%;
+  left:0;
+  z-index:6;
+  display:none;
+  flex-direction:column;
+  height:300px;
+  background:#1d2733;
+  border-top:1px solid #2a2a28;
+  box-shadow:0 -8px 24px #0006
+}
+
+.picker.open{
+  display:flex
+}
+
+.tabs{
+  display:flex;
+  gap:4px;
+  padding:8px 8px 4px;
+  overflow-x:auto;
+  border-bottom:1px solid #2a2a28
+}
+
+.tab{
+  flex-shrink:0;
+  height:34px;
+  padding:0 12px;
+  color:#8fa3b8;
+  background:transparent;
+  border-radius:17px;
+  font-size:13px
+}
+
+.tab.active{
+  color:#fff;
+  background:#2b4a63
+}
+
+.grid{
+  flex:1;
+  min-height:0;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(52px,1fr));
+  gap:6px;
+  padding:10px;
+  overflow:auto
+}
+
+.st{
+  height:52px;
+  display:grid;
+  place-items:center;
+  font-size:34px;
+  color:#fff;
+  background:transparent;
+  border-radius:12px;
+  transition:.15s
+}
+
+.st:hover{
+  background:#2a3b4d;
+  transform:scale(1.08)
+}
+
+.voice{
+  position:absolute;
+  right:0;
+  bottom:0;
+  left:0;
+  z-index:5;
+  display:none;
+  flex-direction:column;
+  gap:10px;
+  height:190px;
+  padding:0 10px 12px;
+  background:linear-gradient(
+    to bottom,
+    #14141300,
+    #141413f0 40%,
+    #141413
+  );
+  backdrop-filter:blur(7px)
+}
+
+.voice.open{
+  display:flex
+}
+
+.glass{
+  position:relative;
+  height:64px;
+  display:flex;
+  align-items:center;
+  padding:0 75px 0 24px;
+  color:#e9eef8;
+  font-size:19px;
+  border:1px solid #85a7ffcc;
+  border-radius:34px;
+  background:linear-gradient(
+    110deg,
+    #435b9673,
+    #1b2d4bcc
+  );
+  box-shadow:
+    0 0 18px #6989ff85,
+    inset 0 0 16px #aec9ff24
+}
+
+.pause{
+  position:absolute;
+  top:-10px;
+  right:0;
+  width:48px;
+  height:48px;
+  display:grid;
+  place-items:center;
+  color:#fff;
+  border:1px solid #90beff59;
+  border-radius:50%;
+  background:#263d5bf5
+}
+
+.voice-row{
+  height:62px;
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+
+.voice-bar{
+  flex:1;
+  min-width:0;
+  height:62px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:0 17px;
+  border:1px solid #5e7ea666;
+  border-radius:31px;
+  background:#1c283af5
+}
+
+.dot{
+  width:15px;
+  height:15px;
+  flex-shrink:0;
+  border-radius:50%;
+  background:#ff5e58;
+  box-shadow:
+    0 0 0 4px #ff5e5821,
+    0 0 10px #ff5e587a;
+  animation:blink 1.2s ease-in-out infinite
+}
+
+.clock{
+  min-width:48px;
+  color:#fff;
+  font-size:18px;
+  direction:ltr
+}
+
+.waves{
+  flex:1;
+  min-width:0;
+  height:34px;
+  display:flex;
+  align-items:center;
+  gap:2px;
+  overflow:hidden
+}
+
+.waves i{
+  width:3px;
+  height:3px;
+  flex-shrink:0;
+  border-radius:3px;
+  background:#fff;
+  box-shadow:0 0 5px #b1d2ff80
+}
+
+.cancel{
+  padding:6px 4px;
+  color:#fff;
+  background:transparent
+}
+
+.cancel:hover{
+  color:#ff9b91
+}
+
+.voice-send{
+  width:64px;
+  height:64px;
+  display:grid;
+  place-items:center;
+  color:#fff;
+  border-radius:50%;
+  background:#269bea;
+  box-shadow:
+    0 3px 14px #0008,
+    0 0 0 8px #269bea21
+}
+
+.voice-send:hover{
+  background:#42aaf0
+}
+
+@keyframes blink{
+  0%,100%{
+    opacity:1;
+    transform:scale(1)
+  }
+
+  50%{
+    opacity:.55;
+    transform:scale(.82)
+  }
+}
+
+.drawer-bg{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  display:none;
+  background:#0009
+}
+
+.drawer-bg.open{
+  display:block
+}
+
+.drawer{
+  position:fixed;
+  top:0;
+  bottom:0;
+  left:0;
+  z-index:11;
+  width:300px;
+  max-width:85%;
+  overflow:auto;
+  transform:translateX(-100%);
+  transition:.25s;
+  background:#fff;
+  color:#555
+}
+
+.drawer.open{
+  transform:none
+}
+
+.drawer-head{
+  position:relative;
+  height:150px;
+  padding:15px 20px;
+  color:#fff;
+  background:#419fd9
+}
+
+.drawer-head img{
+  width:64px;
+  height:64px;
+  object-fit:cover;
+  border-radius:50%
+}
+
+.drawer-name{
+  position:absolute;
+  bottom:15px;
+  left:20px;
+  font-weight:600
+}
+
+.drawer button{
+  width:100%;
+  height:50px;
+  display:flex;
+  align-items:center;
+  gap:18px;
+  padding:0 20px;
+  color:#666;
+  background:#fff;
+  text-align:left
+}
+
+.drawer button:hover{
+  background:#eee
+}
+
+@media(max-width:650px){
+  .sidebar,
+  .profile{
+    width:58px;
+    min-width:58px
+  }
+
+  .profile img{
+    width:46px;
+    height:46px
+  }
+
+  .title{
+    font-size:17px
+  }
+
+  .voice{
+    height:182px
+  }
+
+  .glass{
+    font-size:17px;
+    padding-left:18px
+  }
+
+  .voice-send{
+    width:58px;
+    height:58px
+  }
+}
+</style>
+</head>
+
+<body>
+<main class="app">
+
+<aside class="sidebar" id="sidebar">
+  <button class="profile">
+    <img src="https://imageupload.io/f/bKG2DpHf.jpg" alt="Profile">
+  </button>
+
+  <nav class="dock">
+    <!-- From Uiverse.io by Z4drus - https://uiverse.io/Z4drus/tough-sloth-76
+    MIT License, Copyright (c) Z4drus (Z4drus) -->
+    <div class="z4-button-container" role="group" aria-label="دکمه های اصلی">
+
+      <a class="z4-button-3d" id="youtube" href="https://iranmusic.tv/liv" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="یوتیوب">
+        <div class="z4-button-top">
+          <svg class="z4-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#fff" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/>
+          </svg>
+        </div>
+        <div class="z4-button-bottom"></div>
+        <div class="z4-button-base"></div>
+      </a>
+
+      <button class="z4-button-3d" aria-label="تماس">
+        <div class="z4-button-top">
+          <svg class="z4-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+          </svg>
+        </div>
+        <div class="z4-button-bottom"></div>
+        <div class="z4-button-base"></div>
+      </button>
+
+      <button class="z4-button-3d" aria-label="VPN">
+        <div class="z4-button-top">
+          <svg class="z4-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" d="M12 2.5l8 3v6c0 4.6-3.2 8.6-8 10-4.8-1.4-8-5.4-8-10v-6z"/>
+            <rect x="8.5" y="11" width="7" height="6" rx="1.5" fill="#fff"/>
+            <path fill="none" stroke="#fff" stroke-width="1.8" d="M10 11V9.5a2 2 0 0 1 4 0V11"/>
+          </svg>
+        </div>
+        <div class="z4-button-bottom"></div>
+        <div class="z4-button-base"></div>
+      </button>
+
+      <span class="sep" aria-hidden="true"></span>
+
+      <button class="z4-button-3d z4-agent-btn" id="agent" aria-label="ایجنت" aria-pressed="false">
+        <div class="z4-button-top">
+          <svg class="z4-agent-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="z4-ring" cx="60" cy="60" r="56"/>
+            <circle class="z4-ring r2" cx="60" cy="60" r="56"/>
+
+            <g class="z4-bot">
+              <line x1="60" y1="16" x2="60" y2="7" stroke="#9ca3af" stroke-width="1.6" stroke-linecap="round"/>
+              <circle class="z4-ball" cx="60" cy="5" r="4" fill="#fff" stroke="#9ca3af" stroke-width="1.4"/>
+
+              <rect class="z4-arm-l" x="13" y="72" width="11" height="30" rx="5.5" fill="#fff" stroke="#9ca3af" stroke-width="1.4"/>
+              <rect class="z4-arm-r" x="96" y="72" width="11" height="30" rx="5.5" fill="#fff" stroke="#9ca3af" stroke-width="1.4"/>
+
+              <g class="z4-head">
+                <rect x="30" y="16" width="60" height="46" rx="16" fill="#fff" stroke="#9ca3af" stroke-width="1.6"/>
+                <line x1="38" y1="26" x2="46" y2="26" stroke="#e5e7eb" stroke-width="1.4" stroke-linecap="round"/>
+                <rect class="z4-eye" x="44" y="30" width="9" height="13" rx="4.5" fill="#9ca3af"/>
+                <rect class="z4-eye" x="67" y="30" width="9" height="13" rx="4.5" fill="#9ca3af"/>
+                <rect class="z4-mouth" x="50" y="49" width="20" height="5" rx="2.5" fill="#9ca3af"/>
+              </g>
+
+              <rect x="52" y="62" width="16" height="7" rx="2" fill="#fff" stroke="#9ca3af" stroke-width="1.2"/>
+
+              <rect x="28" y="68" width="64" height="46" rx="14" fill="#fff" stroke="#9ca3af" stroke-width="1.6"/>
+              <line x1="38" y1="79" x2="82" y2="79" stroke="#e5e7eb" stroke-width="1.2" stroke-linecap="round"/>
+              <circle cx="60" cy="92" r="6" fill="none" stroke="#9ca3af" stroke-width="1.4"/>
+              <circle class="z4-dot" cx="60" cy="92" r="2.4" fill="#9ca3af"/>
+            </g>
+          </svg>
+        </div>
+        <div class="z4-button-bottom"></div>
+        <div class="z4-button-base"></div>
+      </button>
+
+      <button class="z4-button-3d" aria-label="چت">
+        <div class="z4-button-top">
+          <svg class="z4-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#fff" d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+          </svg>
+        </div>
+        <div class="z4-button-bottom"></div>
+        <div class="z4-button-base"></div>
+      </button>
+
+      <span class="sep" aria-hidden="true"></span>
+
+      <button class="z4-button-3d" aria-label="تنظیمات">
+        <div class="z4-button-top">
+          <svg class="z4-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#fff" fill-rule="evenodd" clip-rule="evenodd" d="M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224ZM12.5 15C14.1695 15 15.5228 13.6569 15.5228 12C15.5228 10.3431 14.1695 9 12.5 9C10.8305 9 9.47716 10.3431 9.47716 12C9.47716 13.6569 10.8305 15 12.5 15Z"/>
+          </svg>
+        </div>
+        <div class="z4-button-bottom"></div>
+        <div class="z4-button-base"></div>
+      </button>
+
+    </div>
+  </nav>
+</aside>
+
+<section class="main">
+
+<header class="top">
+  <button id="menu">
+    <span class="material-icons">menu</span>
+  </button>
+
+  <button id="collapse">
+    <span class="material-icons">menu_open</span>
+  </button>
+
+  <div class="title">
+    Telegtam
+    <span class="status">Online</span>
+  </div>
+
+  <button>
+    <span class="material-icons">more_vert</span>
+  </button>
+</header>
+
+<section class="messages" id="messages">
+
+  <article class="message incoming">
+    <img
+      class="avatar"
+      src="https://imageupload.io/f/bKG2DpHf.jpg"
+      alt="Profile"
+    >
+
+    <div class="bubble">
+      Dude, why no one did this before?
+      <div class="meta">00:00</div>
+    </div>
+  </article>
+
+  <article class="message outgoing">
+    <div class="bubble">
+      Dunno...
+      <div class="meta">
+        00:01
+        <span class="material-icons read">done_all</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="message incoming">
+    <img
+      class="avatar"
+      src="https://imageupload.io/f/bKG2DpHf.jpg"
+      alt="Profile"
+    >
+
+    <div class="bubble">
+      This don't matter now, I did it!
+      <div class="meta">00:02</div>
+    </div>
+  </article>
+
+  <article class="message outgoing">
+    <div class="bubble">
+      Actually, more than 10K people did... Congrats!
+      <div class="meta">
+        00:04
+        <span class="material-icons read">done_all</span>
+      </div>
+    </div>
+  </article>
+
+</section>
+
+<footer class="composer">
+
+  <div class="picker" id="picker">
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="voice" id="voice">
+
+    <div class="glass">
+      <span id="voiceLabel">Listening...</span>
+
+      <button class="pause" id="pause">
+        <span class="material-icons">pause</span>
+      </button>
+    </div>
+
+    <div class="voice-row">
+
+      <div class="voice-bar">
+        <span class="dot"></span>
+        <span class="clock" id="clock">0:00</span>
+        <div class="waves" id="waves"></div>
+
+        <button class="cancel" id="cancel">
+          Cancel
+        </button>
+      </div>
+
+      <button class="voice-send" id="voiceSend">
+        <span class="material-icons">send</span>
+      </button>
+
+    </div>
+  </div>
+
+  <button class="attach" id="attach">
+    <span class="material-icons">attach_file</span>
+  </button>
+
+  <input
+    id="file"
+    type="file"
+    accept="image/*"
+    hidden
+  >
+
+  <textarea
+    class="input"
+    id="input"
+    rows="1"
+    placeholder="Type your message..."
+  ></textarea>
+
+  <button class="emoji" id="emoji" aria-label="استیکر">
+    <span class="material-icons">face</span>
+  </button>
+
+  <button class="mic" id="mic">
+    <span class="material-icons">mic</span>
+  </button>
+
+  <button class="send" id="send" disabled>
+    <span class="material-icons">send</span>
+  </button>
+
+</footer>
+
+</section>
+</main>
+
+<div class="drawer-bg" id="drawerBg"></div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <img
+      src="https://imageupload.io/f/bKG2DpHf.jpg"
+      alt="Profile"
+    >
+    <div class="drawer-name">BAHMAN</div>
+  </div>
+
+  <button>
+    <span class="material-icons">group</span>
+    New Group
+  </button>
+
+  <button>
+    <span class="material-icons">campaign</span>
+    New Channel
+  </button>
+
+  <button>
+    <span class="material-icons">contacts</span>
+    Contacts
+  </button>
+
+  <button>
+    <span class="material-icons">call</span>
+    Calls History
+  </button>
+
+  <button>
+    <span class="material-icons">help</span>
+    FAQ and Support
+  </button>
+</aside>
+
+<script>
+const image =
+  "https://imageupload.io/f/bKG2DpHf.jpg";
+
+const messages =
+  document.getElementById("messages");
+
+const input =
+  document.getElementById("input");
+
+const send =
+  document.getElementById("send");
+
+const mic =
+  document.getElementById("mic");
+
+const voice =
+  document.getElementById("voice");
+
+const waves =
+  document.getElementById("waves");
+
+const clock =
+  document.getElementById("clock");
+
+const pause =
+  document.getElementById("pause");
+
+const agent =
+  document.getElementById("agent");
+
+const picker =
+  document.getElementById("picker");
+
+const tabs =
+  document.getElementById("tabs");
+
+const grid =
+  document.getElementById("grid");
+
+const emojiBtn =
+  document.getElementById("emoji");
+
+let stream = null;
+let ctx = null;
+let analyser = null;
+let raf = null;
+let timer = null;
+let recording = false;
+let isPaused = false;
+let start = 0;
+let elapsed = 0;
+
+for(let i = 0; i < 32; i++){
+  waves.appendChild(
+    document.createElement("i")
+  );
+}
+
+/* ===== مجموعه استیکرها ===== */
+const packs = {
+  "😀": [
+    "😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇",
+    "🙂","😉","😍","🥰","😘","😋","😎","🤩","🥳","😏",
+    "😴","🤔","🤗","🙄","😬","😱","😭","😡","🤯","🥺",
+    "😈","👻","🤖","👽","🙈","🤪","🫡","😤","🥶","🥵"
+  ],
+  "🐶": [
+    "🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯",
+    "🦁","🐮","🐷","🐸","🐵","🐔","🐧","🐦","🦄","🐝",
+    "🦋","🐢","🐍","🐙","🐬","🐳","🦈","🐘","🦒","🐴",
+    "🦜","🦉","🦩","🐿️","🦔","🦥","🦦","🐲","🦖","🐠"
+  ],
+  "🍕": [
+    "🍕","🍔","🍟","🌭","🌮","🍣","🍜","🍦","🍩","🍪",
+    "🎂","🍰","🍫","🍭","🍓","🍉","🍎","🍇","🍌","🥑",
+    "🥦","🌽","🍿","☕","🍵","🍺","🍷","🥂","🧃","🍳",
+    "🥞","🧁","🥐","🌶️","🍄","🥭","🍑","🥝","🍒","🧀"
+  ],
+  "❤️": [
+    "❤️","🧡","💛","💚","💙","💜","🖤","🤍","💔","💖",
+    "💗","💓","💞","💕","💘","💝","💟","❣️","😻","💋",
+    "🌹","🌸","🌻","🌈","⭐","🔥","✨","💫","🌙","☀️",
+    "🌊","🍀","🌵","❄️","⚡","🌍","🪐","🌟","💎","🫧"
+  ],
+  "🎉": [
+    "👍","👎","👏","🙌","🤝","🙏","💪","✌️","🤞","🤟",
+    "🤘","👌","🤙","👋","✋","🫶","🎉","🎊","🎁","🏆",
+    "🥇","⚽","🎮","🎵","🎶","🚀","✅","❌","💯","🎤",
+    "📸","🎬","🎈","🪄","🧨","📌","🔔","💡","🛸","🎯"
+  ]
+};
+
+let activePack = Object.keys(packs)[0];
+
+function renderPack(name){
+  activePack = name;
+
+  [...tabs.children].forEach(tab => {
+    tab.classList.toggle(
+      "active",
+      tab.dataset.pack === name
+    );
+  });
+
+  grid.innerHTML = "";
+
+  packs[name].forEach(emoji => {
+    const btn =
+      document.createElement("button");
+
+    btn.className = "st";
+    btn.textContent = emoji;
+    btn.setAttribute("aria-label", "استیکر");
+
+    btn.addEventListener("click", () => {
+      sendSticker(emoji);
+    });
+
+    grid.appendChild(btn);
+  });
+
+  grid.scrollTop = 0;
+}
+
+Object.keys(packs).forEach(name => {
+  const tab =
+    document.createElement("button");
+
+  tab.className = "tab";
+  tab.dataset.pack = name;
+  tab.textContent = name;
+
+  tab.addEventListener("click", () => {
+    renderPack(name);
+  });
+
+  tabs.appendChild(tab);
+});
+
+renderPack(activePack);
+
+const now = () => {
+  const d = new Date();
+
+  return `${String(d.getHours()).padStart(2,"0")}:${String(
+    d.getMinutes()
+  ).padStart(2,"0")}`;
+};
+
+const total = () => {
+  return isPaused
+    ? elapsed
+    : elapsed + Date.now() - start;
+};
+
+const tick = () => {
+  const seconds =
+    Math.floor(total() / 1000);
+
+  clock.textContent =
+    `${Math.floor(seconds / 60)}:${String(
+      seconds % 60
+    ).padStart(2,"0")}`;
+};
+
+const scroll = () => {
+  messages.scrollTo({
+    top: messages.scrollHeight,
+    behavior: "smooth"
+  });
+};
+
+function add(text, type, isSticker = false){
+  const article =
+    document.createElement("article");
+
+  article.className =
+    `message ${type}`;
+
+  if(type === "incoming"){
+    const avatar =
+      document.createElement("img");
+
+    avatar.className = "avatar";
+    avatar.src = image;
+    avatar.alt = "Profile";
+
+    article.appendChild(avatar);
+  }
+
+  const bubble =
+    document.createElement("div");
+
+  bubble.className =
+    isSticker
+      ? "bubble sticker"
+      : "bubble";
+
+  bubble.appendChild(
+    document.createTextNode(text)
+  );
+
+  const meta =
+    document.createElement("div");
+
+  meta.className = "meta";
+  meta.textContent = now();
+
+  if(type === "outgoing"){
+    const read =
+      document.createElement("span");
+
+    read.className =
+      "material-icons read";
+
+    read.textContent =
+      "done_all";
+
+    meta.appendChild(read);
+  }
+
+  bubble.appendChild(meta);
+  article.appendChild(bubble);
+  messages.appendChild(article);
+  scroll();
+}
+
+function sendSticker(emoji){
+  add(emoji, "outgoing", true);
+  picker.classList.remove("open");
+  emojiBtn.classList.remove("active");
+}
+
+emojiBtn.addEventListener("click", () => {
+  const open =
+    picker.classList.toggle("open");
+
+  emojiBtn.classList.toggle("active", open);
+});
+
+input.addEventListener("input", () => {
+  send.disabled =
+    !input.value.trim();
+
+  input.style.height = "auto";
+
+  input.style.height =
+    Math.min(input.scrollHeight,150) + "px";
+});
+
+input.addEventListener("keydown", event => {
+  if(event.key === "Enter" && !event.shiftKey){
+    event.preventDefault();
+
+    const value =
+      input.value.trim();
+
+    if(value){
+      add(value,"outgoing");
+      input.value = "";
+      input.style.height = "auto";
+      send.disabled = true;
+    }
+  }
+});
+
+send.addEventListener("click", () => {
+  const value =
+    input.value.trim();
+
+  if(value){
+    add(value,"outgoing");
+    input.value = "";
+    send.disabled = true;
+  }
+});
+
+/* ===== روشن و خاموش کردن حالت صحبت ربات ===== */
+agent.addEventListener("click", () => {
+  const talking =
+    agent.classList.toggle("talking");
+
+  agent.setAttribute(
+    "aria-pressed",
+    talking ? "true" : "false"
+  );
+});
+
+document
+  .getElementById("collapse")
+  .addEventListener("click", () => {
+    document
+      .getElementById("sidebar")
+      .classList.toggle("closed");
+  });
+
+document
+  .getElementById("menu")
+  .addEventListener("click", () => {
+    document
+      .getElementById("drawer")
+      .classList.add("open");
+
+    document
+      .getElementById("drawerBg")
+      .classList.add("open");
+  });
+
+document
+  .getElementById("drawerBg")
+  .addEventListener("click", () => {
+    document
+      .getElementById("drawer")
+      .classList.remove("open");
+
+    document
+      .getElementById("drawerBg")
+      .classList.remove("open");
+  });
+
+function animate(){
+  if(!recording){
+    return;
+  }
+
+  const data =
+    analyser
+      ? new Uint8Array(analyser.frequencyBinCount)
+      : [];
+
+  if(analyser && !isPaused){
+    analyser.getByteFrequencyData(data);
+  }
+
+  [
+    ...waves.children
+  ].forEach((bar,index) => {
+    const value =
+      data[index % Math.max(1,data.length)] || 0;
+
+    bar.style.height =
+      Math.max(
+        3,
+        Math.min(34,3 + value / 3)
+      ) + "px";
+  });
+
+  raf =
+    requestAnimationFrame(animate);
+}
+
+async function startRec(){
+  recording = true;
+  isPaused = false;
+  elapsed = 0;
+  start = Date.now();
+
+  voice.classList.add("open");
+  mic.classList.add("active");
+
+  pause.innerHTML =
+    '<span class="material-icons">pause</span>';
+
+  timer =
+    setInterval(tick,250);
+
+  tick();
+
+  try{
+    stream =
+      await navigator.mediaDevices.getUserMedia({
+        audio:true
+      });
+
+    ctx =
+      new (
+        window.AudioContext ||
+        window.webkitAudioContext
+      )();
+
+    const source =
+      ctx.createMediaStreamSource(stream);
+
+    analyser =
+      ctx.createAnalyser();
+
+    analyser.fftSize = 256;
+    source.connect(analyser);
+
+    animate();
+  }catch(error){
+    document
+      .getElementById("voiceLabel")
+      .textContent =
+      "Microphone access is blocked";
+  }
+}
+
+function stopRec(){
+  const duration =
+    total();
+
+  recording = false;
+  isPaused = false;
+
+  cancelAnimationFrame(raf);
+  clearInterval(timer);
+
+  if(stream){
+    stream
+      .getTracks()
+      .forEach(track => track.stop());
+  }
+
+  if(ctx){
+    ctx.close();
+  }
+
+  stream = null;
+  ctx = null;
+  analyser = null;
+
+  voice.classList.remove("open");
+  mic.classList.remove("active");
+  clock.textContent = "0:00";
+
+  return duration;
+}
+
+mic.addEventListener("click", () => {
+  recording
+    ? stopRec()
+    : startRec();
+});
+
+pause.addEventListener("click", () => {
+  if(!recording){
+    return;
+  }
+
+  if(isPaused){
+    isPaused = false;
+    start = Date.now();
+
+    pause.innerHTML =
+      '<span class="material-icons">pause</span>';
+  }else{
+    elapsed = total();
+    isPaused = true;
+
+    pause.innerHTML =
+      '<span class="material-icons">play_arrow</span>';
+  }
+});
+
+document
+  .getElementById("cancel")
+  .addEventListener("click", stopRec);
+
+document
+  .getElementById("voiceSend")
+  .addEventListener("click", () => {
+    const duration =
+      stopRec();
+
+    add(
+      `Voice message (${Math.max(
+        1,
+        Math.floor(duration / 1000)
+      )}s)`,
+      "outgoing"
+    );
+  });
+
+document
+  .getElementById("attach")
+  .addEventListener("click", () => {
+    document
+      .getElementById("file")
+      .click();
+  });
+
+document
+  .getElementById("file")
+  .addEventListener("change", event => {
+    const file =
+      event.target.files[0];
+
+    if(!file){
+      return;
+    }
+
+    const reader =
+      new FileReader();
+
+    reader.onload = () => {
+      add("Image uploaded","outgoing");
+    };
+
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  });
+</script>
+
+</body>
+</html>
