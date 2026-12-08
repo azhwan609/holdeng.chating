@@ -1271,6 +1271,9 @@ const clock =
 const pause =
   document.getElementById("pause");
 
+const voiceLabel =
+  document.getElementById("voiceLabel");
+
 const agent =
   document.getElementById("agent");
 
@@ -1295,6 +1298,127 @@ let recording = false;
 let isPaused = false;
 let start = 0;
 let elapsed = 0;
+
+/* ===== تشخیص گفتار فارسی پیوسته ===== */
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let speechActive = false;
+let speechBase = "";
+let speechFinal = "";
+let recognitionRestartTimer = null;
+
+function refreshSpeechInput(text){
+  input.value = text.replace(/\s+/g, " ").trimStart();
+  send.disabled = !input.value.trim();
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight,150) + "px";
+}
+
+function createSpeechRecognition(){
+  if(!SpeechRecognition){
+    return null;
+  }
+
+  const engine = new SpeechRecognition();
+  engine.lang = "fa-IR";
+  engine.continuous = true;
+  engine.interimResults = true;
+  engine.maxAlternatives = 3;
+
+  engine.onstart = () => {
+    if(speechActive){
+      voiceLabel.textContent = "در حال شنیدن...";
+    }
+  };
+
+  engine.onresult = event => {
+    let interim = "";
+
+    for(let i = event.resultIndex; i < event.results.length; i++){
+      const transcript = event.results[i][0].transcript;
+
+      if(event.results[i].isFinal){
+        speechFinal += transcript + " ";
+      }else{
+        interim += transcript;
+      }
+    }
+
+    const prefix = speechBase
+      ? speechBase + " "
+      : "";
+
+    refreshSpeechInput(prefix + speechFinal + interim);
+  };
+
+  engine.onerror = event => {
+    if(!speechActive){
+      return;
+    }
+
+    if(event.error === "not-allowed" || event.error === "service-not-allowed"){
+      speechActive = false;
+      voiceLabel.textContent = "اجازه میکروفون یا تشخیص گفتار فعال نیست";
+    }
+  };
+
+  engine.onend = () => {
+    if(!speechActive){
+      return;
+    }
+
+    clearTimeout(recognitionRestartTimer);
+    recognitionRestartTimer = setTimeout(() => {
+      if(!speechActive || !recognition){
+        return;
+      }
+
+      try{
+        recognition.start();
+      }catch(error){
+        /* مرورگر در حال راه اندازی مجدد است؛ تلاش بعدی انجام می شود. */
+      }
+    },180);
+  };
+
+  return engine;
+}
+
+function startSpeechRecognition(){
+  if(!SpeechRecognition){
+    voiceLabel.textContent = "این مرورگر از تایپ صوتی فارسی پشتیبانی نمی کند";
+    return;
+  }
+
+  speechBase = input.value.trim();
+  speechFinal = "";
+  speechActive = true;
+  recognition = createSpeechRecognition();
+
+  try{
+    recognition.start();
+  }catch(error){
+    /* اگر قبلاً روشن باشد، onend آن را پایدار نگه می دارد. */
+  }
+}
+
+function stopSpeechRecognition(){
+  speechActive = false;
+  clearTimeout(recognitionRestartTimer);
+  recognitionRestartTimer = null;
+
+  if(recognition){
+    try{
+      recognition.stop();
+    }catch(error){
+      /* قبلاً متوقف شده است. */
+    }
+  }
+
+  recognition = null;
+}
 
 for(let i = 0; i < 32; i++){
   waves.appendChild(
@@ -1494,32 +1618,33 @@ input.addEventListener("input", () => {
     Math.min(input.scrollHeight,150) + "px";
 });
 
+function submitTypedMessage(){
+  const value = input.value.trim();
+
+  if(!value){
+    return;
+  }
+
+  if(recording){
+    stopRec();
+  }else{
+    stopSpeechRecognition();
+  }
+
+  add(value,"outgoing");
+  input.value = "";
+  input.style.height = "auto";
+  send.disabled = true;
+}
+
 input.addEventListener("keydown", event => {
   if(event.key === "Enter" && !event.shiftKey){
     event.preventDefault();
-
-    const value =
-      input.value.trim();
-
-    if(value){
-      add(value,"outgoing");
-      input.value = "";
-      input.style.height = "auto";
-      send.disabled = true;
-    }
+    submitTypedMessage();
   }
 });
 
-send.addEventListener("click", () => {
-  const value =
-    input.value.trim();
-
-  if(value){
-    add(value,"outgoing");
-    input.value = "";
-    send.disabled = true;
-  }
-});
+send.addEventListener("click", submitTypedMessage);
 
 /* ===== روشن و خاموش کردن حالت صحبت ربات ===== */
 agent.addEventListener("click", () => {
@@ -1597,6 +1722,7 @@ function animate(){
 
 async function startRec(){
   recording = true;
+  startSpeechRecognition();
   isPaused = false;
   elapsed = 0;
   start = Date.now();
@@ -1643,6 +1769,8 @@ async function startRec(){
 }
 
 function stopRec(){
+  stopSpeechRecognition();
+
   const duration =
     total();
 
@@ -1674,9 +1802,9 @@ function stopRec(){
 }
 
 mic.addEventListener("click", () => {
-  recording
-    ? stopRec()
-    : startRec();
+  if(!recording){
+    startRec();
+  }
 });
 
 pause.addEventListener("click", () => {
@@ -1701,7 +1829,10 @@ pause.addEventListener("click", () => {
 
 document
   .getElementById("cancel")
-  .addEventListener("click", stopRec);
+  .addEventListener("click", () => {
+    stopSpeechRecognition();
+    stopRec();
+  });
 
 document
   .getElementById("voiceSend")
